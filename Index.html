@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#315b43">
+<title>My Birdwatching Yearbook 2027</title>
+<style>
+body{margin:0;background:#f7f6ed;color:#344637;font-family:Georgia,serif}
+header{background:#315b43;color:white;text-align:center;padding:35px 15px}
+header h1{font-size:28px}
+nav{display:flex;flex-wrap:wrap;justify-content:center;background:white;padding:10px}
+button{background:#315b43;color:white;border:0;border-radius:8px;padding:12px;margin:4px}
+main{max-width:700px;margin:auto;padding:15px}
+section{background:white;border-radius:12px;padding:18px;margin:14px 0}
+label{display:block;margin-top:12px}
+input,select,textarea{width:100%;padding:10px;box-sizing:border-box;margin-top:5px;border:1px solid #ccc;border-radius:7px}
+.entry{border-top:1px solid #ddd;padding:12px 0}
+.entry img{max-width:100%;max-height:250px}
+.small{color:#718071;font-size:13px}
+</style>
+</head>
+<body>
+<header>
+<div style="font-size:45px">🐦🌿</div>
+<h1>My Birdwatching Yearbook</h1>
+<p>2027 · A year of wonderful discoveries</p>
+</header>
+<nav>
+<button onclick="show('home')">Home</button>
+<button onclick="show('add')">Add a bird</button>
+<button onclick="show('heard')">Birds heard</button>
+<button onclick="show('species')">My species</button>
+</nav>
+<main>
+<section id="home">
+<h2>Welcome to your yearbook ❤️</h2>
+<p>Every bird has a story. Record your discoveries here.</p>
+<p>Total sightings: <strong id="total">0</strong></p>
+<div id="records"></div>
+</section>
+<section id="add" hidden>
+<h2>🐦 Add a bird</h2>
+<form id="form">
+<label>Bird name</label>
+<input id="bird" required placeholder="e.g. Robin">
+<label>Date</label>
+<input id="date" type="date" required>
+<label>Time</label>
+<input id="time" type="time">
+<label>Where did you see or hear it?</label>
+<input id="place" required>
+<label>Observation</label>
+<select id="kind">
+<option value="seen">Seen</option>
+<option value="heard">Heard but not seen</option>
+<option value="both">Seen and heard</option>
+</select>
+<label>Photograph</label>
+<input id="photo" type="file" accept="image/*">
+<label>Notes</label>
+<textarea id="notes" placeholder="Describe your discovery..."></textarea>
+<button type="submit">Save my bird</button>
+</form>
+</section>
+<section id="heard" hidden>
+<h2>🎶 Birds I've heard</h2>
+<div id="heardRecords"></div>
+</section>
+<section id="species" hidden>
+<h2>🪶 My species list</h2>
+<div id="speciesRecords"></div>
+</section>
+</main>
+<script>
+let birds=JSON.parse(localStorage.getItem('birds')||'[]');
+function show(id){
+ document.querySelectorAll('main section').forEach(s=>s.hidden=s.id!==id);
+ render();
+}
+function render(){
+ document.getElementById('total').textContent=birds.length;
+ document.getElementById('records').innerHTML=birds.map(b=>
+ `<div class="entry"><h3>${safe(b.bird)}</h3><p>${safe(b.date)} · ${safe(b.place)}</p><p>${safe(b.kind)}</p><p>${safe(b.notes)}</p>${b.photo?`<img src="${b.photo}">`:''}</div>`
+ ).join('');
+ document.getElementById('heardRecords').innerHTML=birds.filter(b=>b.kind==='heard').map(b=>`<div class="entry">${safe(b.bird)} · ${safe(b.date)}</div>`).join('');
+ document.getElementById('speciesRecords').innerHTML=[...new Set(birds.map(b=>b.bird))].sort().map(b=>`<div class="entry">${safe(b)}</div>`).join('');
+}
+function safe(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+document.getElementById('date').value=new Date().toISOString().slice(0,10);
+document.getElementById('form').onsubmit=e=>{
+ e.preventDefault();
+ let file=document.getElementById('photo').files[0];
+ let save=photo=>{
+ birds.unshift({
+ bird:document.getElementById('bird').value,
+ date:document.getElementById('date').value,
+ time:document.getElementById('time').value,
+ place:document.getElementById('place').value,
+ kind:document.getElementById('kind').value,
+ notes:document.getElementById('notes').value,
+ photo
+ });
+ try{
+ localStorage.setItem('birds',JSON.stringify(birds));
+ }catch(err){
+ alert('The photograph is too large. Try a smaller photo.');
+ birds.shift();return;
+ }
+ e.target.reset();
+ document.getElementById('date').value=new Date().toISOString().slice(0,10);
+ show('home');
+ };
+ if(file){
+ let reader=new FileReader();
+ reader.onload=()=>save(reader.result);
+ reader.readAsDataURL(file);
+ }else save('');
+};
+render();
+</script>
+</body>
+</html>
