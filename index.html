@@ -6,118 +6,279 @@
 <meta name="theme-color" content="#315b43">
 <title>My Birdwatching Yearbook 2027</title>
 <style>
+:root{color-scheme:light}
 body{margin:0;background:#f7f6ed;color:#344637;font-family:Georgia,serif}
-header{background:#315b43;color:white;text-align:center;padding:35px 15px}
-header h1{font-size:28px}
-nav{display:flex;flex-wrap:wrap;justify-content:center;background:white;padding:10px}
-button{background:#315b43;color:white;border:0;border-radius:8px;padding:12px;margin:4px}
+header{background:#315b43;color:white;text-align:center;padding:30px 15px}
+header h1{font-size:28px;margin:10px 0}
+nav{display:flex;flex-wrap:wrap;justify-content:center;background:white;padding:10px;position:sticky;top:0}
+button{background:#315b43;color:white;border:0;border-radius:8px;padding:12px;margin:4px;font:inherit;cursor:pointer}
+button:disabled{opacity:.55;cursor:wait}
 main{max-width:700px;margin:auto;padding:15px}
 section{background:white;border-radius:12px;padding:18px;margin:14px 0}
 label{display:block;margin-top:12px}
-input,select,textarea{width:100%;padding:10px;box-sizing:border-box;margin-top:5px;border:1px solid #ccc;border-radius:7px}
-.entry{border-top:1px solid #ddd;padding:12px 0}
-.entry img{max-width:100%;max-height:250px}
+input,select,textarea{width:100%;padding:10px;box-sizing:border-box;margin-top:5px;border:1px solid #ccc;border-radius:7px;font:inherit}
+.entry{border-top:1px solid #ddd;padding:12px 0;overflow-wrap:anywhere}
+.entry img{max-width:100%;max-height:250px;display:block;border-radius:8px;margin-top:8px}
 .small{color:#718071;font-size:13px}
+.status{padding:10px;border-radius:8px;background:#eef3ec;margin:10px 0}
+.error{background:#fff0ed;color:#8a2f20}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
 <header>
-<div style="font-size:45px">🐦🌿</div>
-<h1>My Birdwatching Yearbook</h1>
-<p>2027 · A year of wonderful discoveries</p>
+  <div style="font-size:45px">🐦🌿</div>
+  <h1>My Birdwatching Yearbook</h1>
+  <p>2027 · A year of wonderful discoveries</p>
 </header>
 <nav>
-<button onclick="show('home')">Home</button>
-<button onclick="show('add')">Add a bird</button>
-<button onclick="show('heard')">Birds heard</button>
-<button onclick="show('species')">My species</button>
+  <button type="button" onclick="show('home')">Home</button>
+  <button type="button" onclick="show('add')">Add a bird</button>
+  <button type="button" onclick="show('heard')">Birds heard</button>
+  <button type="button" onclick="show('species')">My species</button>
 </nav>
 <main>
-<section id="home">
-<h2>Welcome to your yearbook ❤️</h2>
-<p>Every bird has a story. Record your discoveries here.</p>
-<p>Total sightings: <strong id="total">0</strong></p>
-<div id="records"></div>
-</section>
-<section id="add" hidden>
-<h2>🐦 Add a bird</h2>
-<form id="form">
-<label>Bird name</label>
-<input id="bird" required placeholder="e.g. Robin">
-<label>Date</label>
-<input id="date" type="date" required>
-<label>Time</label>
-<input id="time" type="time">
-<label>Where did you see or hear it?</label>
-<input id="place" required>
-<label>Observation</label>
-<select id="kind">
-<option value="seen">Seen</option>
-<option value="heard">Heard but not seen</option>
-<option value="both">Seen and heard</option>
-</select>
-<label>Photograph</label>
-<input id="photo" type="file" accept="image/*">
-<label>Notes</label>
-<textarea id="notes" placeholder="Describe your discovery..."></textarea>
-<button type="submit">Save my bird</button>
-</form>
-</section>
-<section id="heard" hidden>
-<h2>🎶 Birds I've heard</h2>
-<div id="heardRecords"></div>
-</section>
-<section id="species" hidden>
-<h2>🪶 My species list</h2>
-<div id="speciesRecords"></div>
-</section>
+  <section id="account">
+    <h2>☁️ Your yearbook account</h2>
+    <div id="accountStatus" class="status">Checking your sign-in…</div>
+    <div id="signedOut">
+      <p>Enter your email address and we'll send you a secure sign-in link. Use the same email on your phone and tablet to see the same yearbook.</p>
+      <label for="email">Email address</label>
+      <input id="email" type="email" autocomplete="email" placeholder="you@example.com" required>
+      <button id="sendLink" type="button">Email me a sign-in link</button>
+    </div>
+    <div id="signedIn" hidden>
+      <p id="userEmail"></p>
+      <button id="signOut" type="button">Sign out</button>
+    </div>
+  </section>
+
+  <section id="home">
+    <h2>Welcome to your yearbook ❤️</h2>
+    <p>Every bird has a story. Record your discoveries here.</p>
+    <p>Total sightings: <strong id="total">0</strong></p>
+    <p class="small" id="syncStatus">Your sightings will appear here after you sign in.</p>
+    <div id="records"></div>
+  </section>
+
+  <section id="add" hidden>
+    <h2>🐦 Add a bird</h2>
+    <p class="small">Please sign in before saving a sighting. Your record will then be available on your other signed-in devices.</p>
+    <form id="form">
+      <label for="bird">Bird name</label>
+      <input id="bird" required placeholder="e.g. Robin">
+      <label for="date">Date</label>
+      <input id="date" type="date" required>
+      <label for="time">Time</label>
+      <input id="time" type="time">
+      <label for="place">Where did you see or hear it?</label>
+      <input id="place" required>
+      <label for="kind">Observation</label>
+      <select id="kind">
+        <option value="seen">Seen</option>
+        <option value="heard">Heard but not seen</option>
+        <option value="both">Seen and heard</option>
+      </select>
+      <label for="photo">Photograph (optional)</label>
+      <input id="photo" type="file" accept="image/*">
+      <p class="small">For best results, choose a reasonably sized photo (up to 8 MB).</p>
+      <label for="notes">Notes</label>
+      <textarea id="notes" rows="4" placeholder="Describe your discovery..."></textarea>
+      <button id="saveBird" type="submit">Save my bird</button>
+    </form>
+  </section>
+
+  <section id="heard" hidden>
+    <h2>🎶 Birds I've heard</h2>
+    <div id="heardRecords"></div>
+  </section>
+  <section id="species" hidden>
+    <h2>🪶 My species list</h2>
+    <div id="speciesRecords"></div>
+  </section>
 </main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-let birds=JSON.parse(localStorage.getItem('birds')||'[]');
-function show(id){
- document.querySelectorAll('main section').forEach(s=>s.hidden=s.id!==id);
- render();
+const SUPABASE_URL = 'https://luzzuwscwqbjttjiiqhj.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_iUNT9lmvo5QIrRbmC_IG6w_IQpMyaO2';
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+let birds = [];
+let currentUser = null;
+let photoUrls = [];
+
+function show(id) {
+  document.querySelectorAll('main section').forEach(s => s.hidden = s.id !== id);
+  render();
 }
-function render(){
- document.getElementById('total').textContent=birds.length;
- document.getElementById('records').innerHTML=birds.map(b=>
- `<div class="entry"><h3>${safe(b.bird)}</h3><p>${safe(b.date)} · ${safe(b.place)}</p><p>${safe(b.kind)}</p><p>${safe(b.notes)}</p>${b.photo?`<img src="${b.photo}">`:''}</div>`
- ).join('');
- document.getElementById('heardRecords').innerHTML=birds.filter(b=>b.kind==='heard').map(b=>`<div class="entry">${safe(b.bird)} · ${safe(b.date)}</div>`).join('');
- document.getElementById('speciesRecords').innerHTML=[...new Set(birds.map(b=>b.bird))].sort().map(b=>`<div class="entry">${safe(b)}</div>`).join('');
+function safe(value) {
+  return String(value ?? '').replace(/[&<>"']/g, c => ({
+    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+  }[c]));
 }
-function safe(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-document.getElementById('date').value=new Date().toISOString().slice(0,10);
-document.getElementById('form').onsubmit=e=>{
- e.preventDefault();
- let file=document.getElementById('photo').files[0];
- let save=photo=>{
- birds.unshift({
- bird:document.getElementById('bird').value,
- date:document.getElementById('date').value,
- time:document.getElementById('time').value,
- place:document.getElementById('place').value,
- kind:document.getElementById('kind').value,
- notes:document.getElementById('notes').value,
- photo
- });
- try{
- localStorage.setItem('birds',JSON.stringify(birds));
- }catch(err){
- alert('The photograph is too large. Try a smaller photo.');
- birds.shift();return;
- }
- e.target.reset();
- document.getElementById('date').value=new Date().toISOString().slice(0,10);
- show('home');
- };
- if(file){
- let reader=new FileReader();
- reader.onload=()=>save(reader.result);
- reader.readAsDataURL(file);
- }else save('');
-};
-render();
+function setStatus(message, isError=false) {
+  const el = document.getElementById('accountStatus');
+  el.textContent = message;
+  el.classList.toggle('error', isError);
+}
+async function updateAccount(session) {
+  currentUser = session?.user ?? null;
+  document.getElementById('signedOut').hidden = !!currentUser;
+  document.getElementById('signedIn').hidden = !currentUser;
+  document.getElementById('userEmail').textContent = currentUser ? 'Signed in as ' + currentUser.email : '';
+  if (currentUser) {
+    setStatus('You are signed in. Your yearbook is connected to the cloud.');
+    await loadBirds();
+  } else {
+    birds = [];
+    render();
+    setStatus('Please sign in to see and save your shared yearbook.');
+  }
+}
+async function loadBirds() {
+  if (!currentUser) return;
+  document.getElementById('syncStatus').textContent = 'Loading your sightings…';
+  const { data, error } = await db.from('bird_sightings')
+    .select('id,bird,sighting_date,sighting_time,place,kind,notes,photo_path,created_at')
+    .order('sighting_date', { ascending: false })
+    .order('created_at', { ascending: false });
+  if (error) {
+    document.getElementById('syncStatus').textContent = 'Could not load sightings: ' + error.message;
+    return;
+  }
+  birds = data || [];
+  await render();
+  document.getElementById('syncStatus').textContent = 'Cloud sync is connected. Refresh this page or return to it to update your sightings.';
+}
+async function render() {
+  document.getElementById('total').textContent = birds.length;
+  const records = document.getElementById('records');
+  const heard = document.getElementById('heardRecords');
+  const species = document.getElementById('speciesRecords');
+  records.replaceChildren();
+  heard.replaceChildren();
+  species.replaceChildren();
+
+  for (const b of birds) {
+    const entry = document.createElement('div');
+    entry.className = 'entry';
+    const title = document.createElement('h3');
+    title.textContent = b.bird;
+    const details = document.createElement('p');
+    details.textContent = [b.sighting_date, b.sighting_time, b.place].filter(Boolean).join(' · ');
+    const kind = document.createElement('p');
+    kind.textContent = b.kind === 'heard' ? 'Heard but not seen' : b.kind === 'both' ? 'Seen and heard' : 'Seen';
+    entry.append(title, details, kind);
+    if (b.notes) {
+      const notes = document.createElement('p');
+      notes.textContent = b.notes;
+      entry.append(notes);
+    }
+    if (b.photo_path && currentUser) {
+      const { data, error } = await db.storage.from('bird-photos').createSignedUrl(b.photo_path, 3600);
+      if (!error && data?.signedUrl) {
+        const img = document.createElement('img');
+        img.src = data.signedUrl;
+        img.alt = 'Photograph of ' + b.bird;
+        entry.append(img);
+      }
+    }
+    records.append(entry);
+    if (b.kind === 'heard') {
+      const heardEntry = document.createElement('div');
+      heardEntry.className = 'entry';
+      heardEntry.textContent = b.bird + ' · ' + b.sighting_date;
+      heard.append(heardEntry);
+    }
+  }
+  const names = [...new Set(birds.map(b => b.bird))].sort((a,b) => a.localeCompare(b));
+  names.forEach(name => {
+    const item = document.createElement('div');
+    item.className = 'entry';
+    item.textContent = name;
+    species.append(item);
+  });
+  if (!heard.children.length) heard.textContent = 'No heard-only sightings yet.';
+  if (!species.children.length) species.textContent = 'Your species list will appear here.';
+}
+document.getElementById('sendLink').addEventListener('click', async () => {
+  const email = document.getElementById('email').value.trim();
+  if (!email) { setStatus('Please enter your email address.', true); return; }
+  const button = document.getElementById('sendLink');
+  button.disabled = true;
+  const { error } = await db.auth.signInWithOtp({
+    email,
+    options: { emailRedirectTo: window.location.href.split('#')[0] }
+  });
+  button.disabled = false;
+  if (error) setStatus('Could not send the email: ' + error.message, true);
+  else setStatus('Sign-in email sent. Open it on this device and tap the link. Check your spam folder if it does not arrive.');
+});
+document.getElementById('signOut').addEventListener('click', async () => {
+  const { error } = await db.auth.signOut();
+  if (error) setStatus('Sign-out problem: ' + error.message, true);
+});
+document.getElementById('form').addEventListener('submit', async e => {
+  e.preventDefault();
+  if (!currentUser) {
+    setStatus('Please sign in before saving a sighting.', true);
+    show('account');
+    return;
+  }
+  const button = document.getElementById('saveBird');
+  button.disabled = true;
+  let photoPath = null;
+  const file = document.getElementById('photo').files[0];
+  try {
+    if (file) {
+      if (!file.type.startsWith('image/')) throw new Error('Please choose an image file.');
+      if (file.size > 8 * 1024 * 1024) throw new Error('That photograph is over 8 MB. Please choose a smaller image.');
+      const extension = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
+      photoPath = currentUser.id + '/' + crypto.randomUUID() + '.' + extension;
+      const { error: uploadError } = await db.storage.from('bird-photos').upload(photoPath, file, {
+        contentType: file.type,
+        upsert: false
+      });
+      if (uploadError) throw uploadError;
+    }
+    const payload = {
+      user_id: currentUser.id,
+      bird: document.getElementById('bird').value.trim(),
+      sighting_date: document.getElementById('date').value,
+      sighting_time: document.getElementById('time').value || null,
+      place: document.getElementById('place').value.trim(),
+      kind: document.getElementById('kind').value,
+      notes: document.getElementById('notes').value.trim() || null,
+      photo_path: photoPath
+    };
+    const { error } = await db.from('bird_sightings').insert(payload);
+    if (error) throw error;
+    e.target.reset();
+    document.getElementById('date').value = new Date().toLocaleDateString('en-CA');
+    await loadBirds();
+    show('home');
+  } catch (err) {
+    setStatus('Could not save this sighting: ' + (err.message || 'Unknown error'), true);
+    if (photoPath) await db.storage.from('bird-photos').remove([photoPath]);
+  } finally {
+    button.disabled = false;
+  }
+});
+document.getElementById('date').value = new Date().toLocaleDateString('en-CA');
+
+db.auth.onAuthStateChange((_event, session) => {
+  // Defer database work so the auth callback does not block Supabase's internal lock.
+  setTimeout(() => updateAccount(session), 0);
+});
+db.auth.getSession().then(({ data, error }) => {
+  if (error) setStatus('Could not check sign-in: ' + error.message, true);
+  else updateAccount(data.session);
+});
+window.addEventListener('focus', () => { if (currentUser) loadBirds(); });
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && currentUser) loadBirds();
+});
 </script>
 </body>
 </html>
